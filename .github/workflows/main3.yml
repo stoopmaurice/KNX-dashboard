@@ -1,0 +1,49 @@
+name: Build IPA (zonder Apple Developer-account)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Dependencies
+        run: npm install
+
+      - name: Expo prebuild (iOS-project genereren)
+        run: npx expo prebuild --platform ios --clean
+
+      - name: App bouwen (Release, zonder signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/KNXDashboard.xcworkspace \
+            -scheme KNXDashboard \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | grep -E "error:|warning: unable|BUILD (SUCCEEDED|FAILED)" || true
+          if ! grep -q "BUILD SUCCEEDED" build.log; then
+            grep -E "error:" build.log | sort -u | head -10 | while read -r line; do echo "::error::$line"; done
+            grep -A25 "The following build commands failed" build.log | while read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
+
+      - name: IPA maken
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/KNXDashboard.app Payload/
+          zip -qry KNXDashboard-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KNXDashboard-ipa
+          path: KNXDashboard-unsigned.ipa
