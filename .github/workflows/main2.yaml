@@ -1,0 +1,43 @@
+name: Build DEV IPA (eenmalig, voor live testen)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Dependencies
+        run: npm install
+
+      - name: Expo prebuild
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Development build (Debug, zonder signing)
+        run: |
+          xcodebuild \
+            -workspace ios/KNXDashboard.xcworkspace \
+            -scheme KNXDashboard \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: IPA maken
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Debug-iphoneos/KNXDashboard.app Payload/
+          zip -qry KNXDashboard-dev.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KNXDashboard-dev-ipa
+          path: KNXDashboard-dev.ipa
