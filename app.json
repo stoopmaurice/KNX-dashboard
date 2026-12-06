@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "KNX Dashboard",
+    "slug": "knx-dashboard",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0f1115",
+    "newArchEnabled": false,
+    "ios": {
+      "bundleIdentifier": "be.wizhtech.knxdashboard",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "KNX Dashboard verbindt met je KNX IP-interface in het lokale netwerk om lampen, dimmers en rolluiken te bedienen.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "be.wizhtech.knxdashboard",
+      "permissions": ["android.permission.INTERNET", "android.permission.ACCESS_WIFI_STATE", "android.permission.ACCESS_NETWORK_STATE"]
+    }
+  }
+}
